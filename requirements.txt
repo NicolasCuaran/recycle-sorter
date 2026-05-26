@@ -1,0 +1,4 @@
+# Python 3.6 (Jetson Nano / JetPack 4.6). Versiones compatibles con 3.6:
+paho-mqtt<2.0
+websocket-client<1.4
+PyYAML>=3.12

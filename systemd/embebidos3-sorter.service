@@ -1,0 +1,18 @@
+[Unit]
+Description=recycle-sorter (Jetson YOLO -> ESP32 gates por MQTT)
+# El sorter consume el /ws/local del servidor del modelo: arrancar después.
+After=network-online.target embebidos3-server.service
+Wants=network-online.target
+Requires=embebidos3-server.service
+
+[Service]
+Type=simple
+User=jetson
+Group=jetson
+WorkingDirectory=/home/jetson/embebidos-3/scripts/sorter
+ExecStart=/home/jetson/embebidos-3/scripts/sorter/run_sorter.sh
+Restart=on-failure
+RestartSec=5s
+
+[Install]
+WantedBy=multi-user.target

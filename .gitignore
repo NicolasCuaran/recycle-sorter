@@ -1,0 +1,12 @@
+# Estado en caliente del panel (se genera al ajustar tiempos)
+runtime_overrides.json
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Entornos / secretos
+.env
+.venv/
+venv/

@@ -1,0 +1,86 @@
+# ============================================================
+#  recycle-sorter — configuración del clasificador de reciclaje
+#  ------------------------------------------------------------
+#  La Jetson ve por la cámara, el modelo YOLO clasifica el objeto
+#  (glass/paper/plastic/cardboard) y se abre la compuerta (servo)
+#  correspondiente para que el objeto caiga en su bin.
+#
+#  Tras editar este archivo, reinicia el sorter:
+#    systemctl --user restart embebidos3-sorter      (si corre como servicio)
+#  o vuelve a lanzar el script.
+# ============================================================
+
+mqtt:
+  host: broker.emqx.io       # mismo broker del firmware ESP32
+  port: 1883
+  device_id: ece88b61        # DEVICE_ID del ESP32 (no cambiar salvo que reflashees)
+
+# Panel web para ajustar los tiempos en vivo (http://<jetson>:8090).
+control:
+  host: 0.0.0.0
+  port: 8090
+
+inference:
+  # Stream local del servidor del modelo (corre en la misma Jetson, puerto 8000).
+  ws_url: ws://127.0.0.1:8000/ws/local
+  # Confianza mínima (0..1) para actuar sobre una detección. Se envía al modelo
+  # como umbral. Súbelo si dispara con basura/ruido; bájalo si se le escapan objetos.
+  conf_threshold: 0.5
+
+# ============================================================
+#  APARTADO DE TIEMPOS  (lo que querías poder configurar)
+# ============================================================
+timing:
+  # Cuánto se queda ABIERTA la compuerta (posición 2) antes de cerrarse sola
+  # (posición 1). Debe durar poco (~1 s o menos). Baja a 500, 400... si quieres.
+  open_dwell_ms: 700
+
+  # Retardo entre que el objeto SALE de la imagen y ABRIR la compuerta. Úsalo si
+  # las compuertas están un poco más abajo de donde la cámara deja de ver el
+  # objeto. 0 = abrir apenas sale de cámara.
+  transport_delay_ms: 0
+
+  # Tiempo muerto tras CERRAR antes de poder disparar otra. Junto con el modo
+  # 1-a-1 asegura que dos compuertas NUNCA operen a la vez (no choquen).
+  cooldown_ms: 400
+
+# ============================================================
+#  SEGUIMIENTO DEL OBJETO  (cuándo disparar)
+# ============================================================
+tracking:
+  # immediate = dispara APENAS clasifica el objeto (lo más rápido).
+  # line     = dispara cuando el CENTRO del objeto cruza una línea roja que
+  #            posicionas en el video (trigger_line). Ideal para que coincida con
+  #            la caída en la compuerta: la subes/bajas hasta que cuadre.
+  # on_exit  = espera a que el objeto SALGA del todo por debajo de la imagen.
+  trigger_mode: immediate
+
+  # Posición de la línea de disparo (modo "line"): fracción 0..1 de la altura.
+  # 0 = arriba, 1 = abajo. Ajústala visualmente en el panel.
+  trigger_line: 0.7
+
+  # Frames seguidos viendo la MISMA clase para considerarla real y disparar.
+  # Filtra parpadeos/falsos positivos del modelo. Súbelo si dispara solo;
+  # bájalo (mín 1) si tarda en reaccionar. A ~30fps, 3 frames ≈ 0.1 s.
+  min_frames_seen: 3
+
+  # Frames vacíos seguidos que cuentan como "el objeto ya salió" -> dispara.
+  # A ~30 fps, 3 frames ≈ 0.1 s. Súbelo si dispara antes de tiempo.
+  exit_frames: 3
+
+# ============================================================
+#  MAPEO  clase -> compuerta (servo)
+#  El servo indicado abre (pos2) para dejar caer ese material.
+#  Cambia el número (0..3) según en qué compuerta física va cada material.
+#    servo 0 = canal 0  | servo 1 = canal 7
+#    servo 2 = canal 8  | servo 3 = canal 15
+# ============================================================
+gates:
+  glass:     0
+  paper:     1
+  plastic:   2
+  cardboard: 3
+
+# Override opcional del dwell por compuerta (vacío = usa timing.open_dwell_ms).
+# Ejemplo: {0: 500, 3: 800}
+per_gate_dwell_ms: {}
